@@ -9,7 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import pdfParse from 'pdf-parse';
+import type {PDFExtract} from 'pdf-parse';
 
 const ParseCvAndPopulateProfileInputSchema = z.object({
   cvDataUri: z
@@ -47,7 +47,7 @@ export async function parseCvAndPopulateProfile(
 
 const prompt = ai.definePrompt({
   name: 'cvParsingPrompt',
-  input: {schema: ParseCvAndPopulateProfileInputSchema},
+  input: {schema: z.object({ cvText: z.string() })},
   output: {schema: ParseCvAndPopulateProfileOutputSchema},
   prompt: `You are an expert at extracting information from CVs.
   Your goal is to extract the following information from the CV text:
@@ -78,6 +78,8 @@ const parseCvAndPopulateProfileFlow = ai.defineFlow(
     outputSchema: ParseCvAndPopulateProfileOutputSchema,
   },
   async input => {
+    const pdfParse = (await import('pdf-parse/lib/pdf-parse.js')).default as (dataBuffer: Buffer, options?: any) => Promise<PDFExtract>;
+
     const pdfBuffer = Buffer.from(
       input.cvDataUri.substring(input.cvDataUri.indexOf(',') + 1),
       'base64'
